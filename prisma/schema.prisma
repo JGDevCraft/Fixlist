@@ -1,0 +1,83 @@
+// Prisma schema for FixList MVP
+// DB: PostgreSQL
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(MEMBER)
+  householdId  String
+  household    Household @relation(fields: [householdId], references: [id])
+  issues       Issue[]  @relation("AssignedIssues")
+  comments     Comment[]
+  notifications Notification[]
+  createdAt    DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  MEMBER
+}
+
+model Household {
+  id         String   @id @default(uuid())
+  name       String
+  inviteCode String   @unique
+  users      User[]
+  issues     Issue[]
+  createdAt  DateTime @default(now())
+}
+
+model Issue {
+  id          String    @id @default(uuid())
+  title       String
+  description String
+  category    String
+  urgency     String
+  photoUrl    String?
+  status      Status    @default(OPEN)
+  assignedTo  String?
+  assignee    User?     @relation("AssignedIssues", fields: [assignedTo], references: [id])
+  dueDate     DateTime?
+  householdId String
+  household   Household @relation(fields: [householdId], references: [id])
+  comments    Comment[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum Status {
+  OPEN
+  IN_PROGRESS
+  COMPLETE
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  issueId   String
+  issue     Issue    @relation(fields: [issueId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  payload   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
